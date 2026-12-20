@@ -13,7 +13,8 @@ body {
 }
 
 .game-shell {
-    width: min(92vw, 460px);
+    box-sizing: border-box;
+    width: min(100%, 508px);
     padding: 24px;
     border-radius: 24px;
     background-color: rgba(255, 255, 255, 0.9);
@@ -28,27 +29,129 @@ body {
     box-shadow: 0 10px 30px rgba(167, 139, 250, 0.18);
 }
 
-.game-header {
-    margin-bottom: 16px;
-}
-
-.game-subtitle {
+#level-title,
+#current-level {
     margin: 0;
-    color: #475569;
-    font-size: 14px;
+    font-size: 17px;
+    color: #502776;
 }
 
-.reset-button {
-    justify-self: center;
-    width: min(100%, 220px);
-    border: none;
-    border-radius: 999px;
-    padding: 12px 18px;
-    background-color: #2563eb;
-    color: #fff;
-    font-size: 14px;
+#level-title {
+    margin: 22px 0 16px;
+    text-align: center;
+}
+
+.game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+#change-level {
+    border: 0;
+    border-radius: 12px;
+    background: #f1edfc;
+    color: #653595;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.difficulty {
+    display: grid;
+    gap: 12px;
+    max-width: 390px;
+    margin: 0 auto 24px;
+}
+
+.difficulty button {
+    --tint: #fce8f3;
+    --ink: #982d6c;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: clamp(8px, 3vw, 18px);
+    padding: 6px 18px 6px 10px;
+    border-radius: 18px;
+    border: 2px solid var(--tint);
+    background: linear-gradient(110deg, white 16%, var(--tint));
+    box-shadow: 0 3px 0 var(--tint);
+    color: var(--ink);
+    text-align: left;
+    font: inherit;
+    font-size: clamp(16px, 4.8vw, 20px);
     font-weight: 700;
     cursor: pointer;
+}
+
+.difficulty [data-level="4x5"] {
+    --tint: #e4eeff;
+    --ink: #30569a;
+}
+
+.difficulty [data-level="5x6"] {
+    --tint: #f0e5fc;
+    --ink: #68328f;
+}
+
+.difficulty img {
+    width: clamp(60px, 18vw, 82px);
+    mix-blend-mode: multiply;
+}
+
+.difficulty span {
+    font-size: 14px;
+    letter-spacing: 0.06em;
+}
+
+.difficulty button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-top: 2px solid;
+    border-right: 2px solid;
+    transform: rotate(45deg);
+}
+
+.difficulty button:hover {
+    border-color: currentColor;
+}
+
+.difficulty button:focus-visible {
+    outline: 2px solid #522088;
+    outline-offset: 2px;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.reset-button,
+#share-result {
+    flex: 1;
+    max-width: 220px;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 4px;
+    background-color: #2563eb;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    font: inherit;
+    font-size: clamp(12px, 3.8vw, 14px);
+    line-height: 20px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#share-result {
+    background: #111827;
 }
 
 .reset-button:hover {
@@ -64,11 +167,34 @@ body {
 }
 
 .scoreboard-top {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
+    text-align: center;
+    gap: 4px;
+    padding: 10px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.stats p + p {
+    border-left: 1px solid #dbe2ed;
+}
+
+.stats strong {
+    color: #40216c;
+    font-size: clamp(19px, 5vw, 24px);
+    font-variant-numeric: tabular-nums;
 }
 
 .scoreboard-bottom {
-    margin-top: 20px;
+    margin-top: 16px;
+    font-size: clamp(12px, 3.6vw, 15px);
 }
 
 .scoreboard p {
@@ -78,12 +204,54 @@ body {
 #message {
     color: #6b21a8;
     font-weight: 600;
+    font-size: 14px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.board-area {
+    position: relative;
+}
+
+#confetti {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#confetti span {
+    position: absolute;
+    top: 0;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    opacity: 0;
 }
 
 #game-board {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+    gap: clamp(6px, 2vw, 10px);
+}
+
+#game-board.compact {
+    gap: clamp(4px, 1.3vw, 7px);
+}
+
+.compact .tile {
+    border-radius: 9px;
+    border-width: 1px;
+}
+
+.compact .tile-cover {
+    font-size: clamp(20px, 5.8vw, 28px);
 }
 
 .tile {
@@ -110,6 +278,14 @@ body {
     display: block;
     opacity: 0;
     transition: opacity 0.2s ease;
+}
+
+.tile-image.activity {
+    position: absolute;
+    width: 400%;
+    height: 300%;
+    object-fit: fill;
+    pointer-events: none;
 }
 
 .tile-cover {
@@ -185,6 +361,6 @@ body {
     }
 
     .reset-button {
-        width: 100%;
+        max-width: none;
     }
 }

@@ -24,24 +24,51 @@
     <main class="game-shell">
         <img class="hero-image" src="jpg/Memory%20puzzle.jpg" alt="みっちーめもぱず Memory Puzzle のヘッダー画像">
 
-        <header class="game-header">
-            <p class="game-subtitle">同じ絵をそろえて最速クリアを目指そう！</p>
-        </header>
-
-        <section class="scoreboard scoreboard-top" aria-label="現在のスコア情報">
-            <p>タイム: <span id="timer">00.0</span>秒</p>
-            <p id="message">1枚めくるとタイマーが始まります。</p>
+        <section id="level-menu" aria-labelledby="level-title">
+            <h1 id="level-title">難易度を選んでね</h1>
+            <div class="difficulty">
+                <button type="button" data-level="4x4">
+                    <img src="./jpg/mit_003.jpg" alt="">かんたん <span>4×4</span>
+                </button>
+                <button type="button" data-level="4x5">
+                    <img src="./jpg/mit_002.jpg" alt="">ふつう <span>4×5</span>
+                </button>
+                <button type="button" data-level="5x6">
+                    <img src="./jpg/mit_001.jpg" alt="">むずかしい <span>5×6</span>
+                </button>
+            </div>
         </section>
 
-        <div id="game-board" aria-label="ゲームボード"></div>
+        <div id="game" hidden>
+            <header class="game-header">
+                <h1 id="current-level" tabindex="-1"></h1>
+                <button id="change-level" type="button">難易度を変更</button>
+            </header>
 
-        <section class="scoreboard scoreboard-bottom" aria-label="ベストスコア情報">
-            <p>ベストタイム: <span id="best-time">--</span></p>
-            <p>ベストタイム日時: <span id="best-time-date">--</span></p>
-            <button id="reset-button" class="reset-button" type="button">リセット</button>
-        </section>
+            <section class="scoreboard scoreboard-top" aria-label="現在のスコア情報">
+                <div class="stats">
+                    <p>タイム <strong id="timer">00.0</strong> 秒</p>
+                    <p>手数 <strong id="moves">0</strong> 手</p>
+                </div>
+                <p id="message" role="status">1枚めくるとスタート！</p>
+            </section>
 
-        <p class="version-note">Ver.1.01 : 2026.03.15 Updated ホーム画面追加に対応</p>
+            <div class="board-area">
+                <div id="game-board" aria-label="ゲームボード"></div>
+                <div id="confetti" aria-hidden="true"></div>
+            </div>
+
+            <section class="scoreboard scoreboard-bottom" aria-label="ベストスコア情報">
+                <p>ベストタイム: <span id="best-time">--</span></p>
+                <p>ベストタイム日時: <span id="best-time-date">--</span></p>
+                <div class="actions">
+                    <button id="reset-button" class="reset-button" type="button">リセット</button>
+                    <a id="share-result" target="_blank" rel="noopener noreferrer" hidden>Xで結果を共有</a>
+                </div>
+            </section>
+        </div>
+
+        <p class="version-note">Ver.1.06 : 2026.12.20 Updated 応援メッセージを追加</p>
 
         <footer class="page-footer">
             <p>©再生の道／みっちー&こみっちー</p>
