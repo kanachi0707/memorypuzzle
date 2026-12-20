@@ -132,8 +132,7 @@ body {
     margin-top: 4px;
 }
 
-.reset-button,
-#share-result {
+.actions button {
     flex: 1;
     max-width: 220px;
     border: none;
@@ -150,8 +149,22 @@ body {
     cursor: pointer;
 }
 
-#share-result {
+#share-image {
     background: #111827;
+}
+
+.result-links:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 16px;
+    font-size: 13px;
+}
+
+.result-links a {
+    padding: 8px 0;
+    color: #502776;
+    text-underline-offset: 3px;
 }
 
 .reset-button:hover {
@@ -360,7 +373,7 @@ body {
         margin-bottom: 16px;
     }
 
-    .reset-button {
+    .actions button {
         max-width: none;
     }
 }

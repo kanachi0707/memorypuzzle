@@ -3,6 +3,9 @@ const resetButton = document.getElementById('reset-button');
 const timerDisplay = document.getElementById('timer');
 const movesDisplay = document.getElementById('moves');
 const shareResult = document.getElementById('share-result');
+const resultLinks = document.querySelector('.result-links');
+const shareImage = document.getElementById('share-image');
+const saveImage = document.getElementById('save-image');
 const confetti = document.getElementById('confetti');
 const bestTimeDisplay = document.getElementById('best-time');
 const bestTimeDateDisplay = document.getElementById('best-time-date');
@@ -55,6 +58,7 @@ let isGameCleared = false;
 let timerId = null;
 let startTime = null;
 let elapsedTime = 0;
+let shareData = null;
 const sessionScores = new Map();
 let bestScore = null;
 const unsavedLevels = new Set();
@@ -78,6 +82,17 @@ changeLevel.addEventListener('click', () => {
     selectedButton.focus();
 });
 resetButton.addEventListener('click', resetGame);
+shareImage.addEventListener('click', async () => {
+    const data = shareData;
+    if (!data) return;
+    try {
+        await navigator.share(data);
+    } catch (error) {
+        if (error.name === 'AbortError' || data !== shareData) return;
+        shareImage.hidden = true;
+        saveImage.focus();
+    }
+});
 
 function clearBoard() {
     stopTimer();
@@ -86,12 +101,17 @@ function clearBoard() {
     firstTile = null;
     board.replaceChildren();
     confetti.replaceChildren();
+    shareData = null;
+    shareImage.hidden = true;
+    resultLinks.hidden = true;
+    shareResult.removeAttribute('href');
+    if (saveImage.hasAttribute('href')) URL.revokeObjectURL(saveImage.href);
+    saveImage.removeAttribute('href');
+    saveImage.hidden = true;
 }
 
 function resetGame() {
     clearBoard();
-    shareResult.hidden = true;
-    shareResult.removeAttribute('href');
     resetButton.textContent = 'リセット';
 
     matchedPairs = 0;
@@ -129,6 +149,7 @@ function resetGame() {
         tileImage.draggable = false;
         if (panel.cell !== undefined) {
             tileImage.classList.add('activity');
+            tileImage.dataset.cell = panel.cell;
             tileImage.style.left = `${-100 * (panel.cell % 4)}%`;
             tileImage.style.top = `${-100 * Math.floor(panel.cell / 4)}%`;
         }
@@ -218,7 +239,8 @@ function finishGame() {
     renderBestScore();
 
     const score = `${formatBestTime(elapsedTime)}・${moves}手`;
-    messageDisplay.textContent = result.isNewBest ? 'クリア！ 自己ベスト更新！' : '全ペアクリア！';
+    const message = result.isNewBest ? 'クリア！ 自己ベスト更新！' : '全ペアクリア！';
+    messageDisplay.textContent = message;
     const spokenScore = document.createElement('span');
     spokenScore.className = 'visually-hidden';
     spokenScore.textContent = score;
@@ -227,14 +249,101 @@ function finishGame() {
 
     const intent = new URL('https://twitter.com/intent/tweet');
     const gameUrl = document.querySelector('meta[property="og:url"]').content;
-    intent.searchParams.set('text', [
+    const text = [
         `${currentLevel.textContent}を${score}でクリア！ #${document.title}`,
         gameUrl,
         '@kanachi0707',
-    ].join('\n'));
+    ].join('\n');
+    intent.searchParams.set('text', text);
     shareResult.href = intent.href;
-    shareResult.hidden = false;
+    resultLinks.hidden = false;
     celebrate();
+    prepareResultImage(text, message);
+}
+
+function prepareResultImage(text, message) {
+    const first = board.firstElementChild;
+    try {
+        const canvas = drawResult(message);
+        canvas.toBlob(blob => {
+            // A replay can replace the board before the PNG finishes encoding.
+            if (!blob || board.firstElementChild !== first) return;
+            saveImage.href = URL.createObjectURL(blob);
+            saveImage.hidden = false;
+            if (!navigator.share || !navigator.canShare) return;
+            const file = new File([blob], saveImage.download, { type: blob.type });
+            const data = { text, files: [file] };
+            if (navigator.canShare(data)) {
+                shareData = data;
+                shareImage.hidden = false;
+            }
+        }, 'image/png');
+    } catch (error) {
+        // Local file previews can block canvas export. Keep the text link usable.
+        console.warn('結果画像を作成できませんでした', error);
+    }
+}
+
+function drawResult(message) {
+    // Render only the completed tiles and score, independent of scroll and animation.
+    const columns = level.columns;
+    const rows = board.childElementCount / columns;
+    const gap = columns === 5 ? 6 : 10;
+    const size = (460 - gap * (columns - 1)) / columns;
+    const canvas = document.createElement('canvas');
+    canvas.width = 480 * 2;
+    canvas.height = Math.ceil((98 + rows * (size + gap) - gap + 12) * 2);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 480, canvas.height / 2);
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(10, 6, 460, 76, 16);
+    ctx.fill();
+    ctx.fillStyle = '#dbe2ed';
+    ctx.fillRect(240, 16, 1, 32);
+    const family = getComputedStyle(document.body).fontFamily;
+    function drawStat(x, label, value, unit) {
+        ctx.font = `700 24px ${family}`;
+        const width = ctx.measureText(value).width;
+        ctx.fillStyle = '#40216c';
+        ctx.fillText(value, x, 41);
+        ctx.font = `600 13px ${family}`;
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'right';
+        ctx.fillText(label, x - width / 2 - 4, 41);
+        ctx.textAlign = 'left';
+        ctx.fillText(unit, x + width / 2 + 4, 41);
+        ctx.textAlign = 'center';
+    }
+    ctx.textAlign = 'center';
+    drawStat(136, 'タイム', timerDisplay.textContent, '秒');
+    drawStat(354, '手数', movesDisplay.textContent, '手');
+    ctx.font = `600 14px ${family}`;
+    ctx.fillStyle = '#6b21a8';
+    ctx.fillText(message, 240, 67);
+
+    board.querySelectorAll('img').forEach((img, index) => {
+        const x = 10 + (index % columns) * (size + gap);
+        const y = 98 + Math.floor(index / columns) * (size + gap);
+        const cell = Number(img.dataset.cell);
+        const sprite = img.hasAttribute('data-cell');
+        const w = img.naturalWidth / (sprite ? 4 : 1);
+        const h = img.naturalHeight / (sprite ? 3 : 1);
+        const sx = sprite ? (cell % 4) * w : 0;
+        const sy = sprite ? Math.floor(cell / 4) * h : 0;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x + 1, y + 1, size - 2, size - 2, 11);
+        ctx.clip();
+        ctx.drawImage(img, sx, sy, w, h, x, y, size, size);
+        ctx.restore();
+        ctx.strokeStyle = '#7c3aed';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    });
+    return canvas;
 }
 
 function celebrate() {
