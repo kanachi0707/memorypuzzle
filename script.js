@@ -226,8 +226,12 @@ function finishGame() {
     resetButton.textContent = 'もう一度遊ぶ';
 
     const intent = new URL('https://twitter.com/intent/tweet');
-    intent.searchParams.set('text', `${currentLevel.textContent}を${score}でクリア！ #${document.title}`);
-    intent.searchParams.set('url', document.querySelector('meta[property="og:url"]').content);
+    const gameUrl = document.querySelector('meta[property="og:url"]').content;
+    intent.searchParams.set('text', [
+        `${currentLevel.textContent}を${score}でクリア！ #${document.title}`,
+        gameUrl,
+        '@kanachi0707',
+    ].join('\n'));
     shareResult.href = intent.href;
     shareResult.hidden = false;
     celebrate();
